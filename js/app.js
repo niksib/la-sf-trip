@@ -188,7 +188,9 @@
         ${routeUrl ? `<a class="btn-day-route" href="${routeUrl}" target="_blank" rel="noopener">🗺️ Весь маршрут дня в Google Maps</a>` : ''}
       </div>
 
-      ${notes.map((n) => `<div class="day-note"><b>${esc(n.title)}.</b> ${esc(n.text)}</div>`).join('')}
+      ${notes.map((n) => n.text.length > 220
+        ? `<details class="day-note"><summary><b>📝 ${esc(n.title)}</b> · развернуть</summary><p>${esc(n.text)}</p></details>`
+        : `<div class="day-note"><b>${esc(n.title)}.</b> ${esc(n.text)}</div>`).join('')}
 
       ${main.length ? `<div class="section-label">Маршрут дня</div>
       <div class="poi-list">${main.map((p) => poiCard(p, { order: true })).join('')}</div>` : ''}

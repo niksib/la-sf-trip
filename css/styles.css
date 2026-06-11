@@ -251,6 +251,11 @@ details.poi-tips p { margin-top: 8px; font-size: 13.5px; line-height: 1.55; colo
   font-size: 13.5px; line-height: 1.55; color: var(--ink-dim);
 }
 .day-note b { color: var(--gold); }
+details.day-note summary { list-style: none; cursor: pointer; }
+details.day-note summary::-webkit-details-marker { display: none; }
+details.day-note summary::after { content: ' ▾'; color: var(--gold); }
+details.day-note[open] summary::after { content: ' ▴'; }
+details.day-note p { margin-top: 8px; }
 
 /* ---------- Карта ---------- */
 #view-map { position: relative; }
