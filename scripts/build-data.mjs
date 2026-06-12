@@ -28,8 +28,56 @@ const seen = new Map();
 const problems = [];
 const segmentNotes = [];
 
-// точки дня 10, которых нет в ресерче (вылет)
+// точки дня 10, которых нет в ресерче (вылет) + Кремниевая долина (день 2, «если будет время»)
 const MANUAL_POIS = [
+  {
+    id: 'google-visitor-experience', name: 'Google Visitor Experience и статуи Android',
+    category: 'sight', area: 'sf', day: 2, order: null, lat: 37.4231, lng: -122.0775,
+    priority: 'nice',
+    description_ru: 'Кампус Google в Маунтин-Вью: единственный в мире официальный магазин Google-мерча, кафе и площадь со знаменитыми статуями Android-версий (Jelly Bean, KitKat и др.). Быстрая фан-остановка на 20–30 минут — селфи с зелёным роботом обязательно.',
+    tips_ru: 'В воскресенье открыто с 10:00 — удобно заехать ПЕРЕД Apple Park (он в вс с 11:00): Шорлайн-бульвар съезд с US-101, бесплатная парковка Lot C (1 Amphitheatre Pkwy). Дальше 15 минут до Купертино.',
+    reviews: [
+      { source: 'Yelp', quote_ru: 'Бесплатно и без брони: магазин с эксклюзивным мерчем, кофе и статуи Android на площади — больше получаса тут делать нечего, но фото классные.' },
+    ],
+    image_url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Android_Lawn_Statues_%2812758285644%29.jpg/960px-Android_Lawn_Statues_%2812758285644%29.jpg',
+    hours: 'пн–сб 9:00–18:00, вс 10:00–17:00', price: 'free', walk_minutes_from_hotel: null,
+  },
+  {
+    id: 'stanford-main-quad', name: 'Stanford University — Main Quad',
+    category: 'sight', area: 'sf', day: 2, order: null, lat: 37.4274, lng: -122.1697,
+    priority: 'nice',
+    description_ru: 'Самый красивый кампус Америки: песчаниковые аркады Main Quad в романо-миссионерском стиле, мозаики Memorial Church и пальмовая аллея Palm Drive. Если интересны университеты — это полчаса-час чистого «вау».',
+    tips_ru: 'По выходным парковка на кампусе бесплатная. Палало-Альто — первый съезд с US-101 по пути из СФ, логично заехать до Маунтин-Вью. Если время жмёт — хотя бы проехать по Palm Drive до Овала.',
+    reviews: [
+      { source: 'Tripadvisor', quote_ru: 'Аркады и резьба по песчанику — мастерская работа, внутренний двор как оазис; Memorial Church с витражами — главная жемчужина.' },
+    ],
+    image_url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/98/Stanford_University_Main_Quad_May_2011_005.jpg/960px-Stanford_University_Main_Quad_May_2011_005.jpg',
+    hours: 'двор открыт всегда', price: 'free', walk_minutes_from_hotel: null,
+  },
+  {
+    id: 'hp-garage', name: 'HP Garage — «родина Кремниевой долины»',
+    category: 'sight', area: 'sf', day: 2, order: null, lat: 37.4436, lng: -122.1542,
+    priority: 'nice',
+    description_ru: 'Гараж 12×18 футов на 367 Addison Ave, где в 1939-м Хьюлетт и Паккард основали HP, — официально объявлен «Birthplace of Silicon Valley». Внутрь не пускают, но табличка и сам гараж отлично видны с тротуара.',
+    tips_ru: '5 минут от Стэнфорда на машине, тихий жилой квартал — фото только с тротуара, соседей не беспокоить. Остановка на 10 минут, паломничество для айтишника.',
+    reviews: [
+      { source: 'Yelp', quote_ru: 'Это просто гараж за забором в жилом квартале — но стоя у таблички понимаешь, что отсюда выросла вся долина. 10 минут, и они того стоят.' },
+    ],
+    image_url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/The_HP_garage_in_Palo_Alto%2C_California%2C_April_2009.jpg/960px-The_HP_garage_in_Palo_Alto%2C_California%2C_April_2009.jpg',
+    hours: 'смотровая с улицы — всегда', price: 'free', walk_minutes_from_hotel: null,
+  },
+  {
+    id: 'steve-jobs-garage', name: 'Гараж Стива Джобса (2066 Crist Dr)',
+    category: 'sight', area: 'sf', day: 2, order: null, lat: 37.3789, lng: -122.0981,
+    priority: 'nice',
+    description_ru: 'Дом детства Стива Джобса в Лос-Альтос, где в 1976-м Джобс и Возняк собирали первые платы Apple I. Обычный одноэтажный дом в тихом квартале — но именно отсюда началась Apple. Смотреть можно только с улицы.',
+    tips_ru: 'Лежит ровно по пути между Маунтин-Вью и Купертино — крюк 5 минут. Тротуара нет, дом частный: фото с дороги, во двор не заходить. Идеальная связка: Google → гараж Джобса → Apple Park.',
+    reviews: [
+      { source: 'Visit San Jose', quote_ru: 'Дом можно сфотографировать только с улицы, внутрь нельзя — но для фаната Apple постоять у гаража, где собирали Apple I, дорогого стоит.' },
+    ],
+    image_url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Apple_Garage.jpg/960px-Apple_Garage.jpg',
+    hours: 'смотровая с улицы — всегда', price: 'free', walk_minutes_from_hotel: null,
+  },
   {
     id: 'gas-before-sfo', name: 'Заправка перед сдачей авто (Chevron Millbrae)',
     category: 'stop', area: 'sf', day: 10, order: 1, lat: 37.5996, lng: -122.3935,
