@@ -311,15 +311,34 @@ details.day-note p { margin-top: 8px; }
   border: 2px solid rgba(14, 16, 22, .9); font-size: 14px;
   box-shadow: 0 3px 8px rgba(0, 0, 0, .45);
 }
+.poi-dot.num {
+  font-family: var(--font-display); font-weight: 900; font-size: 13px;
+  color: #14161f; border-color: rgba(242, 234, 216, .95);
+}
+.poi-dot.star { font-size: 16px; color: #14161f; }
 .poi-dot.visited-marker { opacity: .55; filter: saturate(.4); }
+.popup-photo {
+  width: 100%; height: 110px; object-fit: cover; display: block;
+  border-radius: 10px; margin-bottom: 8px;
+}
 
 /* ---------- Еда (таб) ---------- */
-.food-filters { display: flex; gap: 7px; overflow-x: auto; padding: 8px 14px 4px; scrollbar-width: none; }
-.food-filters::-webkit-scrollbar { display: none; }
+.food-filters { display: flex; flex-direction: column; gap: 6px; padding: 8px 0 4px; }
+.chip-row { display: flex; gap: 7px; overflow-x: auto; padding: 0 14px; scrollbar-width: none; }
+.chip-row::-webkit-scrollbar { display: none; }
+.mf-chip.city-chip.active { background: var(--gold); }
 #food-content .poi-list { margin-bottom: 8px; }
 
 /* ---------- Инфо ---------- */
 #info-content { padding: 6px 14px 20px; display: flex; flex-direction: column; gap: 16px; }
+.info-nav {
+  position: sticky; top: calc(64px + env(safe-area-inset-top)); z-index: 40;
+  display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none;
+  padding: 8px 4px; margin: -6px -4px 0;
+  background: linear-gradient(180deg, var(--bg) 75%, transparent);
+}
+.info-nav::-webkit-scrollbar { display: none; }
+.info-card { scroll-margin-top: calc(110px + env(safe-area-inset-top)); }
 .info-card {
   background: var(--surface); border: 1px solid var(--line);
   border-radius: var(--radius); padding: 16px;

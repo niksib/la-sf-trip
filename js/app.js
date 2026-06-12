@@ -21,9 +21,12 @@
     visited: store.get('visited', {}),
     checks: store.get('checks', {}),
     foodFilter: 'all',
-    mapFilter: store.get('mapFilter', 'day'),
+    foodCity: 'all',
+    mapFilter: store.get('mapFilter', 'd1'),
     zonesOn: true,
   };
+  // миграция со старого формата фильтра карты
+  if (state.mapFilter === 'day') state.mapFilter = 'd' + state.day;
 
   function autoDay() {
     const now = new Date();
@@ -48,6 +51,10 @@
     sf: 'Сан-Франциско', bigsur: 'Биг-Сур и Трасса №1', la: 'Санта-Моника / ЛА',
     malibu: 'Малибу', sequoia: 'Секвойя', yosemite: 'Йосемити',
     fresno: 'Фресно', sausalito: 'Саусалито',
+  };
+  const AREA_LABEL_SHORT = {
+    sf: 'СФ', bigsur: 'Биг-Сур', la: 'ЛА', malibu: 'Малибу',
+    sequoia: 'Секвойя', yosemite: 'Йосемити', fresno: 'Фресно', sausalito: 'Саусалито',
   };
 
   const FOOD_CATS = ['food', 'coffee', 'bar'];
@@ -119,6 +126,7 @@
     if (poi.hours) meta.push('🕐 ' + esc(poi.hours));
     if (poi.price) meta.push('💲 ' + esc(poi.price));
     if (poi.walk_minutes_from_hotel != null) meta.push(`🚶 ${poi.walk_minutes_from_hotel} мин от отеля`);
+    if (poi.dressy) meta.push('🥂 вечерний выход');
 
     const reviews = (poi.reviews || []).map((r) =>
       `<div class="review">«${esc(r.quote_ru)}»<b>— ${esc(r.source)}</b></div>`).join('');
@@ -220,21 +228,34 @@
 
   // ---------- таб: ЕДА ----------
   function renderFood() {
+    const allFood = TRIP.pois.filter((p) => FOOD_CATS.includes(p.category));
+    const areaOrder = ['sf', 'bigsur', 'la', 'malibu', 'sequoia', 'yosemite', 'fresno', 'sausalito'];
+
     const filters = [
       { id: 'all', label: 'Всё' },
       { id: 'coffee', label: '☕ Кофе' },
       { id: 'food', label: '🍽️ Еда' },
+      { id: 'dressy', label: '🥂 Вечер' },
       { id: 'bar', label: '🍸 Бары' },
     ];
-    $('#food-filters').innerHTML = filters.map((f) =>
-      `<button class="mf-chip ${state.foodFilter === f.id ? 'active' : ''}" data-action="food-filter" data-filter="${f.id}">${f.label}</button>`
-    ).join('');
+    const cityChips = [{ id: 'all', label: 'Все города' }]
+      .concat(areaOrder.filter((a) => allFood.some((p) => p.area === a))
+        .map((a) => ({ id: a, label: AREA_LABEL_SHORT[a] || a })));
 
-    const places = TRIP.pois.filter((p) =>
-      FOOD_CATS.includes(p.category) && (state.foodFilter === 'all' || p.category === state.foodFilter)
+    $('#food-filters').innerHTML =
+      `<div class="chip-row">` + filters.map((f) =>
+        `<button class="mf-chip ${state.foodFilter === f.id ? 'active' : ''}" data-action="food-filter" data-filter="${f.id}">${f.label}</button>`
+      ).join('') + `</div>` +
+      `<div class="chip-row">` + cityChips.map((c) =>
+        `<button class="mf-chip city-chip ${state.foodCity === c.id ? 'active' : ''}" data-action="food-city" data-filter="${c.id}">${c.label}</button>`
+      ).join('') + `</div>`;
+
+    const places = allFood.filter((p) =>
+      (state.foodFilter === 'all'
+        || (state.foodFilter === 'dressy' ? p.dressy : p.category === state.foodFilter))
+      && (state.foodCity === 'all' || p.area === state.foodCity)
     );
 
-    const areaOrder = ['sf', 'bigsur', 'la', 'malibu', 'sequoia', 'yosemite', 'fresno', 'sausalito'];
     const groups = areaOrder
       .map((area) => ({
         area,
@@ -248,7 +269,7 @@
           <div class="section-label">${AREA_LABEL[g.area] || g.area}</div>
           <div class="poi-list">${g.items.map((p) => poiCard(p)).join('')}</div>
         `).join('')
-      : '<p class="empty-hint">Места появятся после загрузки данных.</p>';
+      : '<p class="empty-hint">Под эти фильтры ничего не нашлось — попробуй «Всё» / «Все города».</p>';
   }
 
   // ---------- таб: ИНФО ----------
@@ -262,8 +283,19 @@
       return pts.length && pts.every((p) => isVisited(p.id));
     }).length;
 
+    const nav = [
+      ['info-progress', '📊 Прогресс'],
+      ['info-checklist', '✅ Чек-лист'],
+      ['info-safety', '⚠️ Безопасность'],
+      ['info-zones', '🚫 Зоны'],
+      ['info-notes', '📝 Заметки'],
+      ['info-hotels', '🏨 Отели'],
+    ];
     $('#info-content').innerHTML = `
-      <div class="info-card">
+      <nav class="info-nav">${nav.map(([id, label]) =>
+        `<button class="mf-chip" data-action="info-jump" data-target="${id}">${label}</button>`).join('')}
+      </nav>
+      <div class="info-card" id="info-progress">
         <h3>📊 Прогресс</h3>
         <div class="stat-grid">
           <div class="stat-cell"><b>${done}/${total}</b><span>точек</span></div>
@@ -272,7 +304,7 @@
         </div>
       </div>
 
-      <div class="info-card">
+      <div class="info-card" id="info-checklist">
         <h3>✅ Перед вылетом</h3>
         ${TRIP.checklist.map((c) => `
           <div class="check-item ${state.checks[c.id] ? 'on' : ''}" data-action="check" data-id="${esc(c.id)}">
@@ -281,13 +313,13 @@
       </div>
 
       ${TRIP.general_warnings.length ? `
-      <div class="info-card">
+      <div class="info-card" id="info-safety">
         <h3>⚠️ Безопасность — главное</h3>
         ${TRIP.general_warnings.map((w) => `<div class="warn-item"><span>⚠️</span><span>${esc(w)}</span></div>`).join('')}
       </div>` : ''}
 
       ${TRIP.zones.length ? `
-      <div class="info-card">
+      <div class="info-card" id="info-zones">
         <h3>🚫 Опасные зоны <span style="font-weight:400;font-size:12px;color:var(--muted)">(подсвечены на карте)</span></h3>
         ${TRIP.zones.map((z) => `
           <div class="zone-item">
@@ -301,12 +333,12 @@
       </div>` : ''}
 
       ${TRIP.segment_notes.length ? `
-      <div class="info-card">
+      <div class="info-card" id="info-notes">
         <h3>📝 Заметки по маршруту</h3>
         ${TRIP.segment_notes.map((n) => `<div class="note-block"><b>${esc(n.title)}</b>${esc(n.text)}</div>`).join('')}
       </div>` : ''}
 
-      <div class="info-card">
+      <div class="info-card" id="info-hotels">
         <h3>🏨 Отели</h3>
         ${TRIP.hotels.map((h) => `
           <div class="zone-item">
@@ -340,12 +372,22 @@
     refreshMapMarkers();
   }
 
-  function markerIcon(poi) {
+  function markerIcon(poi, dayMode) {
     const cat = CAT[poi.category] || CAT.sight;
     const visited = isVisited(poi.id) ? 'visited-marker' : '';
+    // в режиме дня точки маршрута нумеруются — видно порядок движения;
+    // must — звезда, «если будет время» — иконка категории
+    let inner, extra = '';
+    if (dayMode && poi.order != null) {
+      inner = poi.order;
+      extra = 'num';
+    } else {
+      inner = poi.priority === 'must' ? '★' : cat.emoji;
+      if (poi.priority === 'must') extra = 'star';
+    }
     return L.divIcon({
       className: '',
-      html: `<div class="poi-dot ${visited}" style="background:${cat.color}">${cat.emoji}</div>`,
+      html: `<div class="poi-dot ${extra} ${visited}" style="background:${cat.color}">${inner}</div>`,
       iconSize: [30, 30],
       iconAnchor: [15, 28],
       popupAnchor: [0, -26],
@@ -356,21 +398,27 @@
     const visited = isVisited(poi.id);
     const cat = CAT[poi.category] || CAT.sight;
     return `
+      ${poi.image_url ? `<img class="popup-photo" src="${esc(poi.image_url)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
       <div class="popup-name">${esc(poi.name)}</div>
-      <div class="popup-cat">${cat.emoji} ${cat.label}${poi.day ? ` · день ${poi.day}` : ''}${poi.priority === 'must' ? ' · MUST' : ''}</div>
+      <div class="popup-cat">${poi.priority === 'must' ? '⭐ must · ' : ''}${cat.emoji} ${cat.label}${poi.day ? ` · день ${poi.day}` : ''}${poi.order != null ? ` · точка №${poi.order}` : ''}</div>
       <div class="popup-actions">
         <a class="popup-route" href="${gmaps(poi)}" target="_blank" rel="noopener">🧭 Маршрут</a>
         <button class="popup-check ${visited ? 'on' : ''}" onclick="app.toggleVisited('${poi.id}')">${visited ? '✓ Был' : 'Отметить'}</button>
       </div>`;
   }
 
+  function mapDayN() {
+    return /^d\d+$/.test(state.mapFilter) ? Number(state.mapFilter.slice(1)) : null;
+  }
+
   function visiblePois() {
     if (state.mapFilter === 'all') return TRIP.pois;
     if (state.mapFilter === 'food') return TRIP.pois.filter((p) => FOOD_CATS.includes(p.category));
     if (state.mapFilter === 'must') return TRIP.pois.filter((p) => p.priority === 'must');
-    if (state.mapFilter === 'day') {
-      const day = TRIP.days.find((d) => d.n === state.day);
-      return TRIP.pois.filter((p) => p.day === state.day ||
+    const n = mapDayN();
+    if (n) {
+      const day = TRIP.days.find((d) => d.n === n);
+      return TRIP.pois.filter((p) => p.day === n ||
         (p.day == null && day.areas.includes(p.area)));
     }
     return TRIP.pois;
@@ -382,10 +430,14 @@
     routeLayer.clearLayers();
     zonesLayer.clearLayers();
 
+    const dayN = mapDayN();
     const pois = visiblePois();
     pois.forEach((poi) => {
-      L.marker([poi.lat, poi.lng], { icon: markerIcon(poi) })
-        .bindPopup(popupHtml(poi))
+      L.marker([poi.lat, poi.lng], {
+        icon: markerIcon(poi, dayN != null),
+        zIndexOffset: poi.order != null ? 500 : (poi.priority === 'must' ? 250 : 0),
+      })
+        .bindPopup(popupHtml(poi), { maxWidth: 250, minWidth: 210 })
         .addTo(markersLayer);
     });
 
@@ -402,12 +454,12 @@
         .addTo(markersLayer);
     });
 
-    // линия маршрута дня
-    if (state.mapFilter === 'day') {
-      const ordered = dayPois(state.day).filter((p) => p.order != null).sort((a, b) => a.order - b.order);
+    // линия маршрута дня — по порядку точек
+    if (dayN != null) {
+      const ordered = dayPois(dayN).filter((p) => p.order != null).sort((a, b) => a.order - b.order);
       if (ordered.length > 1) {
         L.polyline(ordered.map((p) => [p.lat, p.lng]), {
-          color: '#ff7847', weight: 3, dashArray: '6 8', opacity: .8,
+          color: '#ff7847', weight: 3, dashArray: '6 8', opacity: .85,
         }).addTo(routeLayer);
       }
     }
@@ -431,9 +483,12 @@
   }
 
   function renderMapFilters() {
+    const dayChips = TRIP.days
+      .filter((d) => TRIP.pois.some((p) => p.day === d.n))
+      .map((d) => ({ id: 'd' + d.n, label: `Д${d.n}` }));
     const chips = [
-      { id: 'day', label: `📅 День ${state.day}` },
-      { id: 'all', label: 'Все точки' },
+      ...dayChips,
+      { id: 'all', label: 'Все' },
       { id: 'must', label: '⭐ Must' },
       { id: 'food', label: '🍽️ Еда' },
     ];
@@ -441,6 +496,8 @@
       `<button class="mf-chip ${state.mapFilter === c.id ? 'active' : ''}" data-action="map-filter" data-filter="${c.id}">${c.label}</button>`
     ).join('') +
     `<button class="mf-chip zones-chip ${state.zonesOn ? 'active' : ''}" data-action="zones-toggle">⚠️ Зоны</button>`;
+    const active = $('#map-filters .mf-chip.active');
+    if (active) active.scrollIntoView({ inline: 'center', block: 'nearest' });
   }
 
   // ---------- табы ----------
@@ -480,6 +537,11 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     if (action === 'food-filter') { state.foodFilter = el.dataset.filter; renderFood(); }
+    if (action === 'food-city') { state.foodCity = el.dataset.filter; renderFood(); }
+    if (action === 'info-jump') {
+      const target = document.getElementById(el.dataset.target);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
     if (action === 'map-filter') {
       state.mapFilter = el.dataset.filter;
       store.set('mapFilter', state.mapFilter);
